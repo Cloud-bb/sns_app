@@ -117,10 +117,13 @@ export default async function ProfilePage() {
                     </div>
 
                     {/* 프로필 편집 버튼 */}
-                    <button className="flex items-center space-x-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg text-sm font-medium transition-colors">
+                    <Link
+                      href="/profile/edit"
+                      className="flex items-center space-x-2 bg-gray-100 hover:bg-gray-200 text-gray-700 px-6 py-2.5 rounded-lg text-sm font-medium transition-colors"
+                    >
                       <Edit3 className="w-4 h-4" />
                       <span>프로필 편집</span>
-                    </button>
+                    </Link>
                   </div>
                 </div>
               </div>
