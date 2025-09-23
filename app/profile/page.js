@@ -1,10 +1,10 @@
 // app/profile/page.js (팔로우 기능 추가 버전)
-import { getServerSession } from "next-auth"
-import { authOptions } from "@/lib/auth"
-import { redirect } from "next/navigation"
-import { db } from "@/lib/db"
-import { getUserFollowStatus } from "@/actions/follow"
-import Link from "next/link"
+import { getServerSession } from "next-auth";
+import { authOptions } from "@/lib/auth";
+import { redirect } from "next/navigation";
+import { db } from "@/lib/db";
+import { getUserFollowStatus } from "@/actions/follow";
+import Link from "next/link";
 import {
   User,
   Calendar,
@@ -17,14 +17,14 @@ import {
   MapPin,
   MessageCircle,
   Heart,
-  Link as LinkIcon
-} from "lucide-react"
+  Link as LinkIcon,
+} from "lucide-react";
 
 export default async function ProfilePage() {
-  const session = await getServerSession(authOptions)
+  const session = await getServerSession(authOptions);
 
   if (!session) {
-    redirect("/login")
+    redirect("/login");
   }
 
   // 사용자 정보 및 게시글 조회
@@ -32,34 +32,35 @@ export default async function ProfilePage() {
     where: { id: session.user.id },
     include: {
       posts: {
-        orderBy: { createdAt: 'desc' },
+        orderBy: { createdAt: "desc" },
         take: 12, // 최신 12개만 표시
         include: {
           _count: {
             select: {
               likes: true,
-              comments: true
-            }
-          }
-        }
+              comments: true,
+            },
+          },
+        },
       },
       _count: {
         select: {
           posts: true,
           likes: true,
-          comments: true
-        }
-      }
-    }
-  })
+          comments: true,
+          bookmarks: true,
+        },
+      },
+    },
+  });
 
   // 팔로우 상태 정보 가져오기
-  const followStatus = await getUserFollowStatus(session.user.id)
+  const followStatus = await getUserFollowStatus(session.user.id);
 
-  const joinDate = new Date(user.createdAt).toLocaleDateString('ko-KR', {
-    year: 'numeric',
-    month: 'long'
-  })
+  const joinDate = new Date(user.createdAt).toLocaleDateString("ko-KR", {
+    year: "numeric",
+    month: "long",
+  });
 
   return (
     <div className="min-h-screen bg-gray-50">
@@ -151,6 +152,15 @@ export default async function ProfilePage() {
                     {followStatus.followingCount}
                   </div>
                   <div className="text-sm text-gray-600">팔로잉</div>
+                </Link>
+                <Link
+                  href="/profile/bookmarks"
+                  className="text-center hover:bg-gray-50 rounded-lg p-2 transition-colors"
+                >
+                  <div className="text-2xl font-bold text-gray-900">
+                    {user._count.bookmarks}
+                  </div>
+                  <div className="text-sm text-gray-600">북마크</div>
                 </Link>
 
                 <div className="text-center">
@@ -248,5 +258,5 @@ export default async function ProfilePage() {
         </div>
       </div>
     </div>
-  )
+  );
 }

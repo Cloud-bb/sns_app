@@ -297,10 +297,10 @@ export async function deleteComment(commentId) {
   }
 }
 
-// 게시글 목록과 좋아요, 댓글 정보 가져오기 (기존 함수 수정)
-// actions/posts.js에서 getPostsWithLikes 함수 수정
-
 // 게시글 목록과 좋아요, 댓글 정보 가져오기 (팔로우 필터 추가)
+// actions/posts.js의 getPostsWithLikes 함수 수정
+// 북마크 상태를 포함하도록 수정
+
 export async function getPostsWithLikes(feedType = 'all') {
   try {
     const session = await getServerSession(authOptions)
@@ -309,7 +309,6 @@ export async function getPostsWithLikes(feedType = 'all') {
 
     // 피드 타입에 따른 필터링
     if (feedType === 'following' && session) {
-      // 팔로우한 사용자들의 게시글만 가져오기
       const followingUsers = await db.follow.findMany({
         where: { followerId: session.user.id },
         select: { followingId: true }
@@ -317,14 +316,12 @@ export async function getPostsWithLikes(feedType = 'all') {
 
       const followingIds = followingUsers.map(f => f.followingId)
 
-      // 팔로우한 사용자들 + 본인의 게시글
       whereCondition = {
         authorId: {
           in: [...followingIds, session.user.id]
         }
       }
     }
-    // feedType이 'all'이면 모든 게시글 (기본값)
 
     // 게시글 목록 가져오기
     const posts = await db.post.findMany({
@@ -338,6 +335,12 @@ export async function getPostsWithLikes(feedType = 'all') {
           }
         },
         likes: {
+          select: {
+            userId: true
+          }
+        },
+        // 🆕 북마크 정보 추가
+        bookmarks: {
           select: {
             userId: true
           }
@@ -368,21 +371,25 @@ export async function getPostsWithLikes(feedType = 'all') {
       }
     })
 
-    // 현재 사용자가 각 게시글에 좋아요했는지 확인
-    const postsWithLikeStatus = posts.map(post => ({
+    // 사용자별 상태 확인 및 데이터 포맷
+    const postsWithStatus = posts.map(post => ({
       ...post,
       likesCount: post._count.likes,
       commentsCount: post._count.comments,
       isLiked: session ? post.likes.some(like => like.userId === session.user.id) : false,
+      // 🆕 북마크 상태 추가
+      isBookmarked: session ? post.bookmarks.some(bookmark => bookmark.userId === session.user.id) : false,
       likes: undefined,
+      bookmarks: undefined,
       _count: undefined
     }))
 
-    return { success: true, posts: postsWithLikeStatus, feedType }
+    return { success: true, posts: postsWithStatus, feedType }
 
   } catch (error) {
     console.error("❌ 게시글 목록 조회 오류:", error)
     return { error: "게시글을 불러올 수 없습니다" }
   }
 }
+
 
