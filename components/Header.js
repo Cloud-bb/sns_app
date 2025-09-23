@@ -17,6 +17,7 @@ import {
   LogOut,
 } from "lucide-react";
 import SearchInput from "./SearchInput";
+import NotificationBadge from "./NotificationBadge";
 
 export default function Header() {
   const { data: session, status } = useSession();
@@ -120,10 +121,10 @@ export default function Header() {
 
                 {/* 액션 아이콘들 */}
                 <div className="flex items-center space-x-1 ml-4 pl-4 border-l border-gray-200">
-                  <button className="icon-btn relative">
+                  <Link href="/notifications" className="icon-btn relative">
                     <Heart className="w-5 h-5" />
-                    <span className="notification-badge">2</span>
-                  </button>
+                    <NotificationBadge />
+                  </Link>
                   <button className="icon-btn relative">
                     <MessageCircle className="w-5 h-5" />
                     <span className="notification-badge">5</span>
@@ -215,11 +216,15 @@ export default function Header() {
 
             {/* 모바일 액션들 */}
             <div className="flex items-center justify-around pt-4 mx-2 border-t border-gray-100">
-              <button className="flex items-center space-x-2 px-4 py-2 text-gray-600">
+              <Link
+                href="/notifications"
+                className="flex items-center space-x-2 px-4 py-2 text-gray-600 relative"
+                onClick={() => setIsMobileMenuOpen(false)}
+              >
                 <Heart className="w-5 h-5" />
                 <span className="text-sm">활동</span>
-                <span className="notification-badge">2</span>
-              </button>
+                <NotificationBadge />
+              </Link>
               <button className="flex items-center space-x-2 px-4 py-2 text-gray-600">
                 <MessageCircle className="w-5 h-5" />
                 <span className="text-sm">메시지</span>
@@ -233,7 +238,6 @@ export default function Header() {
                 <span className="text-sm">로그아웃</span>
               </button>
             </div>
-
             {/* 모바일 프로필 정보 */}
             <div className="flex items-center space-x-3 px-4 py-3 mx-2 bg-gray-50 rounded-lg">
               <img

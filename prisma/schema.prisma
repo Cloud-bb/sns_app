@@ -20,6 +20,10 @@ model User {
   emailVerified DateTime?
   image         String?
   bio           String?   @db.Text
+  bookmarks Bookmark[]  // 북마크한 게시글들
+  notifications Notification[] @relation("UserNotifications")
+sentNotifications Notification[] @relation("SentNotifications")
+
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
 
@@ -45,6 +49,9 @@ model Post {
   id        String   @id @default(cuid())
   caption   String?  @db.Text      // 캡션 (긴 텍스트 가능)
   imageUrl  String                 // 이미지 URL (필수)
+  bookmarks Bookmark[]  // 이 게시글을 북마크한 사용자들
+notifications Notification[]
+
   createdAt DateTime @default(now()) // 작성일 (자동 설정)
   updatedAt DateTime @updatedAt     // 수정일 (자동 업데이트)
 
@@ -145,4 +152,38 @@ model Follow {
   // 중요: 같은 사람을 중복으로 팔로우할 수 없도록 유니크 제약
   @@unique([followerId, followingId])
   @@map("follows")
+}
+// 북마크
+model Bookmark {
+  id        String   @id @default(cuid())
+  userId    String   // 북마크한 사용자 ID
+  postId    String   // 북마크된 게시글 ID
+  createdAt DateTime @default(now())
+
+  // 관계 설정
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  post Post @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  // 중복 북마크 방지: 한 사용자가 같은 게시글을 여러 번 북마크할 수 없음
+  @@unique([userId, postId])
+  @@map("bookmarks")
+}
+
+// 알림 테이블 
+model Notification {
+  id        String   @id @default(cuid())
+  type      String
+  message   String
+  read      Boolean  @default(false)
+  userId    String
+  senderId  String
+  postId    String?
+  createdAt DateTime @default(now())
+
+  user   User  @relation("UserNotifications", fields: [userId], references: [id], onDelete: Cascade)
+  sender User  @relation("SentNotifications", fields: [senderId], references: [id], onDelete: Cascade)
+  post   Post? @relation(fields: [postId], references: [id], onDelete: Cascade)
+
+  @@index([userId, read])
+  @@map("notifications")
 }
