@@ -1,13 +1,15 @@
 // components/PostCard.js 최종 완성 버전
-"use client"
+"use client";
 
-import { useState, useTransition } from "react"
-import { useSession } from "next-auth/react"
-import Image from "next/image"
-import Link from "next/link"
-import { toggleLike } from "@/actions/posts"
-import CommentList from "./CommentList"
-import CommentForm from "./CommentForm"
+import { useState, useTransition } from "react";
+import { useSession } from "next-auth/react";
+import Image from "next/image";
+import Link from "next/link";
+import { toggleLike } from "@/actions/posts";
+import CommentList from "./CommentList";
+import CommentForm from "./CommentForm";
+import { toggleBookmark } from "@/actions/bookmark";
+
 import {
   Heart,
   MessageCircle,
@@ -15,83 +17,111 @@ import {
   Bookmark,
   MoreHorizontal,
   ChevronDown,
-  ChevronUp
-} from "lucide-react"
+  ChevronUp,
+} from "lucide-react";
 
-export default function PostCard({
-  post,
-  initialLikesCount,
-  initialIsLiked
-}) {
-  const { data: session } = useSession()
-  const [isLiked, setIsLiked] = useState(initialIsLiked)
-  const [likesCount, setLikesCount] = useState(initialLikesCount)
-  const [showComments, setShowComments] = useState(false)
-  const [comments, setComments] = useState(post.comments || [])
-  const [commentsCount, setCommentsCount] = useState(post.comments?.length || 0)
-  const [isPending, startTransition] = useTransition()
+export default function PostCard({ post, initialLikesCount, initialIsLiked }) {
+  const { data: session } = useSession();
+  const [isLiked, setIsLiked] = useState(initialIsLiked);
+  const [likesCount, setLikesCount] = useState(initialLikesCount);
+  const [showComments, setShowComments] = useState(false);
+  const [comments, setComments] = useState(post.comments || []);
+  const [commentsCount, setCommentsCount] = useState(
+    post.comments?.length || 0
+  );
+  const [isPending, startTransition] = useTransition();
+  const [isBookmarked, setIsBookmarked] = useState(post.isBookmarked || false);
 
   // 시간 계산 함수
   const getTimeAgo = (createdAt) => {
-    const now = new Date()
-    const postTime = new Date(createdAt)
-    const diffInSeconds = Math.floor((now - postTime) / 1000)
+    const now = new Date();
+    const postTime = new Date(createdAt);
+    const diffInSeconds = Math.floor((now - postTime) / 1000);
 
-    if (diffInSeconds < 60) return '방금 전'
-    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}분 전`
-    if (diffInSeconds < 86400) return `${Math.floor(diffInSeconds / 3600)}시간 전`
-    if (diffInSeconds < 604800) return `${Math.floor(diffInSeconds / 86400)}일 전`
-    return postTime.toLocaleDateString('ko-KR', {
-      month: 'short',
-      day: 'numeric'
-    })
-  }
+    if (diffInSeconds < 60) return "방금 전";
+    if (diffInSeconds < 3600) return `${Math.floor(diffInSeconds / 60)}분 전`;
+    if (diffInSeconds < 86400)
+      return `${Math.floor(diffInSeconds / 3600)}시간 전`;
+    if (diffInSeconds < 604800)
+      return `${Math.floor(diffInSeconds / 86400)}일 전`;
+    return postTime.toLocaleDateString("ko-KR", {
+      month: "short",
+      day: "numeric",
+    });
+  };
 
   // 좋아요 토글 처리 (개선된 애니메이션)
   const handleLikeToggle = () => {
     if (!session) {
-      alert("로그인이 필요합니다.")
-      return
+      alert("로그인이 필요합니다.");
+      return;
     }
 
-    const newIsLiked = !isLiked
-    const newLikesCount = newIsLiked ? likesCount + 1 : likesCount - 1
+    const newIsLiked = !isLiked;
+    const newLikesCount = newIsLiked ? likesCount + 1 : likesCount - 1;
 
-    setIsLiked(newIsLiked)
-    setLikesCount(newLikesCount)
+    setIsLiked(newIsLiked);
+    setLikesCount(newLikesCount);
 
     startTransition(async () => {
       try {
-        const result = await toggleLike(post.id)
+        const result = await toggleLike(post.id);
         if (result.success) {
-          setIsLiked(result.isLiked)
-          setLikesCount(result.likesCount)
+          setIsLiked(result.isLiked);
+          setLikesCount(result.likesCount);
         }
       } catch (error) {
-        console.error("좋아요 오류:", error)
+        console.error("좋아요 오류:", error);
         // 실패시 원래 상태로 되돌리기
-        setIsLiked(!newIsLiked)
-        setLikesCount(likesCount)
+        setIsLiked(!newIsLiked);
+        setLikesCount(likesCount);
       }
-    })
-  }
+    });
+  };
+  // 북마크 토글 처리
+  const handleBookmarkToggle = () => {
+    if (!session) {
+      alert("로그인이 필요합니다.");
+      return;
+    }
 
+    // Optimistic UI 업데이트
+    const newIsBookmarked = !isBookmarked;
+    setIsBookmarked(newIsBookmarked);
+
+    startTransition(async () => {
+      try {
+        const result = await toggleBookmark(post.id);
+        if (result.success) {
+          setIsBookmarked(result.isBookmarked);
+          console.log(`📌 북마크 ${result.isBookmarked ? "추가" : "제거"}됨`);
+        } else {
+          // 실패 시 원래 상태로 복구
+          setIsBookmarked(!newIsBookmarked);
+          alert(result.error || "북마크 처리에 실패했습니다.");
+        }
+      } catch (error) {
+        console.error("북마크 오류:", error);
+        setIsBookmarked(!newIsBookmarked);
+      }
+    });
+  };
   // 댓글 버튼 클릭 처리
   const handleCommentClick = () => {
-    setShowComments(!showComments)
-  }
+    setShowComments(!showComments);
+  };
 
   // 새 댓글 추가 처리
   const handleCommentAdded = (newComment) => {
-    setComments(prev => [newComment, ...prev])
-    setCommentsCount(prev => prev + 1)
-    setShowComments(true)
-  }
+    setComments((prev) => [newComment, ...prev]);
+    setCommentsCount((prev) => prev + 1);
+    setShowComments(true);
+  };
 
   // 댓글 삭제 처리
   const handleCommentDeleted = (commentId) => {
-    setCommentsCount(prev => prev - 1)
-  }
+    setCommentsCount((prev) => prev - 1);
+  };
 
   return (
     <article className="bg-white border border-gray-200 rounded-xl overflow-hidden shadow-sm hover:shadow-md transition-shadow duration-300">
@@ -112,7 +142,9 @@ export default function PostCard({
             >
               {post.author.name}
             </Link>
-            <p className="text-sm text-gray-500">{getTimeAgo(post.createdAt)}</p>
+            <p className="text-sm text-gray-500">
+              {getTimeAgo(post.createdAt)}
+            </p>
           </div>
         </div>
 
@@ -122,42 +154,48 @@ export default function PostCard({
       </div>
 
       {/* 이미지 */}
-      <div className="relative aspect-square bg-gray-100">
-        <Image
-          src={post.imageUrl}
-          alt={post.caption || "게시글 이미지"}
-          fill
-          className="object-cover"
-          sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
-          priority={false}
-        />
+      <Link href={`/post/${post.id}`} className="block">
+        <div className="relative aspect-square bg-gray-100 cursor-pointer">
+          <Image
+            src={post.imageUrl}
+            alt={post.caption || "게시글 이미지"}
+            fill
+            className="object-cover"
+            sizes="(max-width: 768px) 100vw, (max-width: 1200px) 50vw, 33vw"
+            priority={false}
+          />
 
-        {/* 이미지 위 더블탭 하트 효과 (나중에 구현) */}
-        <div className="absolute inset-0 flex items-center justify-center opacity-0 pointer-events-none">
-          <Heart className="w-20 h-20 text-white drop-shadow-lg" />
+          {/* 더블탭 하트 효과는 그대로 유지 */}
+          <div className="absolute inset-0 flex items-center justify-center opacity-0 pointer-events-none">
+            <Heart className="w-20 h-20 text-white drop-shadow-lg" />
+          </div>
         </div>
-      </div>
+      </Link>
 
       {/* 액션 버튼들 */}
       <div className="px-4 py-3">
         <div className="flex items-center justify-between mb-3">
           <div className="flex items-center space-x-4">
+            {/* 기존 좋아요 버튼 */}
             <button
               onClick={handleLikeToggle}
               disabled={isPending}
               className={`group transition-all duration-300 ${
                 isLiked
-                  ? 'text-red-500 scale-110'
-                  : 'text-gray-700 hover:text-red-500 hover:scale-110'
+                  ? "text-red-500 scale-110"
+                  : "text-gray-700 hover:text-red-500 hover:scale-110"
               }`}
             >
               <Heart
                 className={`w-7 h-7 transition-all duration-300 ${
-                  isLiked ? 'fill-current animate-pulse' : 'group-active:scale-75'
+                  isLiked
+                    ? "fill-current animate-pulse"
+                    : "group-active:scale-75"
                 }`}
               />
             </button>
 
+            {/* 기존 댓글 버튼 */}
             <button
               onClick={handleCommentClick}
               className="text-gray-700 hover:text-gray-900 hover:scale-110 transition-all duration-200"
@@ -165,13 +203,25 @@ export default function PostCard({
               <MessageCircle className="w-7 h-7" />
             </button>
 
+            {/* 기존 공유 버튼 */}
             <button className="text-gray-700 hover:text-gray-900 hover:scale-110 transition-all duration-200">
               <Share className="w-7 h-7" />
             </button>
           </div>
 
-          <button className="text-gray-700 hover:text-gray-900 hover:scale-110 transition-all duration-200">
-            <Bookmark className="w-6 h-6" />
+          {/* 🆕 북마크 버튼 추가 */}
+          <button
+            onClick={handleBookmarkToggle}
+            disabled={isPending}
+            className={`transition-all duration-200 hover:scale-110 ${
+              isBookmarked
+                ? "text-gray-900"
+                : "text-gray-700 hover:text-gray-900"
+            }`}
+          >
+            <Bookmark
+              className={`w-6 h-6 ${isBookmarked ? "fill-current" : ""}`}
+            />
           </button>
         </div>
 
@@ -201,7 +251,9 @@ export default function PostCard({
             onClick={handleCommentClick}
             className="flex items-center space-x-1 text-gray-500 text-sm hover:text-gray-700 transition-colors mb-2"
           >
-            <span>댓글 {commentsCount}개 {showComments ? '접기' : '모두 보기'}</span>
+            <span>
+              댓글 {commentsCount}개 {showComments ? "접기" : "모두 보기"}
+            </span>
             {showComments ? (
               <ChevronUp className="w-4 h-4" />
             ) : (
@@ -231,8 +283,10 @@ export default function PostCard({
       <CommentForm
         postId={post.id}
         onCommentAdded={handleCommentAdded}
-        placeholder={commentsCount > 0 ? "댓글 추가..." : "첫 번째 댓글을 작성해보세요..."}
+        placeholder={
+          commentsCount > 0 ? "댓글 추가..." : "첫 번째 댓글을 작성해보세요..."
+        }
       />
     </article>
-  )
+  );
 }
